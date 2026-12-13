@@ -1,0 +1,143 @@
+import AppKit
+import SwiftUI
+import EventKit
+
+// MARK: - Stato del pannello
+
+@MainActor
+final class EntryModel: ObservableObject {
+    @Published var title = ""
+    @Published var notes = ""
+    @Published var due = Due()
+    @Published var priority = 0          // EventKit: 0 nessuna, 9 bassa, 5 media, 1 alta
+    @Published var listID: String?
+    @Published var link: AutofillContext?
+    @Published var autofillLoading = false
+    @Published var errorMessage: String?
+
+    /// Solo per gli screenshot: lista finta, per non mostrare le liste reali.
+    var demoList: (title: String, color: NSColor)?
+
+    func apply(_ ctx: AutofillContext?) {
+        autofillLoading = false
+        guard let ctx else { return }
+        if title.trimmingCharacters(in: .whitespaces).isEmpty { title = ctx.title }
+        if ctx.url != nil { link = ctx }
+    }
+}
+
+enum Priority {
+    static let values = [0, 9, 5, 1]
+    static func label(_ v: Int) -> String {
+        switch v {
+        case 9: return L("Bassa", "Low")
+        case 5: return L("Media", "Medium")
+        case 1: return L("Alta", "High")
+        default: return L("Nessuna", "None")
+        }
+    }
+    static func marks(_ v: Int) -> String {
+        switch v { case 9: return "!"; case 5: return "!!"; case 1: return "!!!"; default: return "" }
+    }
+    static func color(_ v: Int) -> Color {
+        switch v { case 1: return .red; case 5: return .orange; case 9: return .blue; default: return .secondary }
+    }
+}
+
+// MARK: - Accesso ai promemoria (EventKit)
+
+@MainActor
+final class ReminderStore: ObservableObject {
+    let ek = EKEventStore()
+    @Published private(set) var lists: [EKCalendar] = []
+    @Published private(set) var status: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .reminder)
+
+    private static let lastListKey = "lastListID"
+
+    init() {
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: ek, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.reload() }
+        }
+        reload()
+    }
+
+    var hasAccess: Bool { status == .fullAccess }
+
+    func requestAccess() async {
+        if EKEventStore.authorizationStatus(for: .reminder) == .notDetermined {
+            _ = try? await ek.requestFullAccessToReminders()
+        }
+        status = EKEventStore.authorizationStatus(for: .reminder)
+        reload()
+    }
+
+    func reload() {
+        status = EKEventStore.authorizationStatus(for: .reminder)
+        guard hasAccess else { lists = []; return }
+        ek.refreshSourcesIfNecessary()
+        lists = ek.calendars(for: .reminder)
+            .filter { $0.allowsContentModifications }
+            .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+    }
+
+    func list(id: String?) -> EKCalendar? {
+        guard let id, hasAccess else { return nil }
+        return ek.calendar(withIdentifier: id)
+    }
+
+    var defaultList: EKCalendar? { hasAccess ? ek.defaultCalendarForNewReminders() : nil }
+
+    func preferredListID() -> String? {
+        if let last = UserDefaults.standard.string(forKey: Self.lastListKey), list(id: last) != nil {
+            return last
+        }
+        return defaultList?.calendarIdentifier
+    }
+
+    func add(title: String, notes: String, url: URL?, due: Due, priority: Int, listID: String?) throws {
+        guard hasAccess else {
+            throw NSError(domain: "RemindersHelper", code: 1, userInfo: [NSLocalizedDescriptionKey:
+                L("Reminders Helper non ha accesso ai promemoria.", "Reminders Helper can't access your reminders.")])
+        }
+        guard let cal = list(id: listID) ?? defaultList else {
+            throw NSError(domain: "RemindersHelper", code: 2, userInfo: [NSLocalizedDescriptionKey:
+                L("Nessuna lista disponibile.", "No list available.")])
+        }
+        let r = EKReminder(eventStore: ek)
+        r.title = title
+        r.notes = notes.isEmpty ? nil : notes
+        r.priority = priority
+        r.calendar = cal
+        if let date = due.date {
+            let c = Calendar.current
+            if due.hasTime {
+                var comps = c.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+                comps.timeZone = TimeZone.current
+                r.dueDateComponents = comps
+                r.addAlarm(EKAlarm(absoluteDate: date))
+            } else {
+                r.dueDateComponents = c.dateComponents([.year, .month, .day], from: date)
+            }
+        }
+        try ek.save(r, commit: true)
+        UserDefaults.standard.set(cal.calendarIdentifier, forKey: Self.lastListKey)
+
+        // Il link va nel campo URL del promemoria. Se non riesce, finisce nelle note.
+        if let url, !RHSetReminderURL(r.calendarItemIdentifier, url) {
+            let s = url.absoluteString
+            r.notes = notes.isEmpty ? s : notes + "\n\n" + s
+            try? ek.save(r, commit: true)
+        }
+    }
+}
+
+/// Pallino colorato per le liste (non template, così mantiene il colore)
+func colorDot(_ color: NSColor, size: CGFloat = 10) -> NSImage {
+    let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+        color.setFill()
+        NSBezierPath(ovalIn: rect.insetBy(dx: 0.5, dy: 0.5)).fill()
+        return true
+    }
+    img.isTemplate = false
+    return img
+}

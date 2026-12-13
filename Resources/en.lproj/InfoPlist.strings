@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Reminders Helper";
+"NSRemindersFullAccessUsageDescription" = "Reminders Helper adds the reminders you type in the Quick Entry panel and shows your lists.";
+"NSRemindersUsageDescription" = "Reminders Helper adds the reminders you type in the Quick Entry panel and shows your lists.";
+"NSAppleEventsUsageDescription" = "Autofill reads the page, email or file in the frontmost app to fill in the reminder.";

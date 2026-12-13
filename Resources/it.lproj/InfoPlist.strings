@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Reminders Helper";
+"NSRemindersFullAccessUsageDescription" = "Reminders Helper aggiunge i promemoria che scrivi nel pannello Quick Entry e mostra le tue liste.";
+"NSRemindersUsageDescription" = "Reminders Helper aggiunge i promemoria che scrivi nel pannello Quick Entry e mostra le tue liste.";
+"NSAppleEventsUsageDescription" = "Autofill legge la pagina, l'email o il file dell'app in primo piano per compilare il promemoria.";

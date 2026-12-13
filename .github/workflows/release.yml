@@ -1,0 +1,51 @@
+# Builds Reminders Helper on a GitHub Mac and publishes the DMG.
+# - Every push: builds and attaches the DMG as a workflow artifact.
+# - "v*" tags (e.g. v1.0): creates a public Release with the DMG.
+# - If the Apple secrets are set, the app is signed and notarized.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    env:
+      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
+      MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGN_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: bash build.sh
+
+      - name: Sign and notarize
+        if: env.MACOS_CERT_P12 != ''
+        run: bash scripts/sign-and-notarize.sh
+
+      - name: Create the DMG
+        run: bash scripts/make-dmg.sh
+
+      - name: Attach the DMG to the workflow
+        uses: actions/upload-artifact@v4
+        with:
+          name: Reminders-Helper
+          path: dist/*
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          name: Reminders Helper ${{ github.ref_name }}
+          body_path: .github/release-notes.md
