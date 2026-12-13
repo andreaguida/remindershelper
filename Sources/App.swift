@@ -106,8 +106,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if args.contains("--panel") {
             quitTimer?.invalidate()
             var app: NSRunningApplication?
-            if let i = args.firstIndex(of: "--autofill"), i + 1 < args.count, let pid = pid_t(args[i + 1]) {
-                app = NSRunningApplication(processIdentifier: pid)
+            if let i = args.firstIndex(of: "--autofill") {
+                if i + 1 < args.count, let pid = pid_t(args[i + 1]) {
+                    app = NSRunningApplication(processIdentifier: pid)
+                } else if let front = NSWorkspace.shared.frontmostApplication,
+                          front.bundleIdentifier != Bundle.main.bundleIdentifier {
+                    // The light agent doesn't know the front app: we weren't activated, so it's still in front
+                    app = front
+                }
             }
             quickEntry.show(autofillFrom: app)
         }
@@ -235,6 +241,14 @@ final class QuickEntryController {
         installKeyMonitor()
         panel.orderFrontRegardless()
         panel.makeKey()
+        // Right after a cold launch the window server may not give the panel the keyboard yet:
+        // ask again once the app has finished launching
+        for delay in [0.05, 0.2, 0.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak panel] in
+                guard let panel, panel.isVisible, !panel.isKeyWindow else { return }
+                panel.makeKey()
+            }
+        }
 
         if !store.hasAccess {
             Task { await store.requestAccess() }

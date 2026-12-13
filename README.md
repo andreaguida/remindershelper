@@ -66,7 +66,9 @@ The first time you use Autofill with an app, macOS asks whether Reminders Helper
 
 ### Light on memory
 
-Like the helpers of the best task managers, Reminders Helper is split in two. **Reminders Helper Agent** is a tiny background process (about 14 MB) that owns the shortcuts and the menu bar icon; it starts at login. The app with the panel and Settings opens only when you press a shortcut and quits by itself 20 seconds after you close it, so it takes no memory while you're not using it.
+Like the helpers of other task managers, Reminders Helper is split in two. **Reminders Helper Agent** is a small background process that owns the shortcuts and the menu bar icon and starts at login. The app with the panel and Settings opens only when you press a shortcut and quits by itself 20 seconds after you close it, so it takes no memory while you're not using it.
+
+The menu bar icon needs AppKit, which costs about 60 MB of real memory in any app, even an empty one. If you hide the icon, the agent switches to a light version written in C without AppKit: about 20 MB of real memory and 7 MB of its own.
 
 ### Hidden menu bar icon
 
@@ -142,7 +144,9 @@ La prima volta che usi l'Autofill con un'app, macOS chiede se Reminders Helper p
 
 ### Leggera sulla memoria
 
-Come gli helper dei migliori task manager, Reminders Helper è divisa in due. **Reminders Helper Agent** è un processo minuscolo in background (circa 14 MB) che gestisce le scorciatoie e l'icona nella barra dei menu e parte all'avvio del Mac. L'app con il pannello e le Impostazioni si apre solo quando premi una scorciatoia e si chiude da sola 20 secondi dopo che l'hai chiusa, così non occupa memoria mentre non la usi.
+Come gli helper di altri task manager, Reminders Helper è divisa in due. **Reminders Helper Agent** è un piccolo processo in background che gestisce le scorciatoie e l'icona nella barra dei menu e parte all'avvio del Mac. L'app con il pannello e le Impostazioni si apre solo quando premi una scorciatoia e si chiude da sola 20 secondi dopo che l'hai chiusa, così non occupa memoria mentre non la usi.
+
+L'icona nella barra dei menu richiede AppKit, che in qualsiasi app costa circa 60 MB di memoria reale, anche in una vuota. Se nascondi l'icona, l'helper passa a una versione leggera scritta in C senza AppKit: circa 20 MB di memoria reale e 7 MB propri.
 
 ### Icona nascosta
 

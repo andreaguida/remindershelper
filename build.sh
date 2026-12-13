@@ -22,16 +22,20 @@ fi
 echo "Building Reminders Helper…"
 built=""
 agents=""
+menus=""
 for arch in arm64 x86_64; do
   target="$arch-apple-macos14.0"
   if xcrun clang -c -fobjc-arc -O2 -target "$target" Bridge/RemBridge.m -o "build/RemBridge-$arch.o" 2> "build/errors-$arch.txt" &&
      xcrun swiftc -O -parse-as-library -swift-version 5 -module-name RemindersHelper \
        -target "$target" -import-objc-header Bridge/Bridge.h \
        Sources/*.swift Shared/*.swift "build/RemBridge-$arch.o" -o "build/RemindersHelper-$arch" 2>> "build/errors-$arch.txt" &&
-     xcrun swiftc -O -parse-as-library -swift-version 5 -module-name RemindersHelperAgent \
-       -target "$target" Agent/*.swift Shared/*.swift -o "build/RemindersHelperAgent-$arch" 2>> "build/errors-$arch.txt"; then
+     xcrun clang -fobjc-arc -Os -target "$target" -framework AppKit -framework Carbon \
+       Agent/Agent.m -o "build/RemindersHelperAgentMenu-$arch" 2>> "build/errors-$arch.txt" &&
+     xcrun clang -Os -Wno-deprecated-declarations -target "$target" -framework Carbon -framework CoreFoundation \
+       Agent/AgentLight.c -o "build/RemindersHelperAgent-$arch" 2>> "build/errors-$arch.txt"; then
     built="$built build/RemindersHelper-$arch"
     agents="$agents build/RemindersHelperAgent-$arch"
+    menus="$menus build/RemindersHelperAgentMenu-$arch"
   fi
 done
 
@@ -53,8 +57,10 @@ done
 AGENT="$APP/Contents/Library/LoginItems/Reminders Helper Agent.app"
 mkdir -p "$AGENT/Contents/MacOS" "$AGENT/Contents/Resources"
 lipo -create $agents -output "$AGENT/Contents/MacOS/RemindersHelperAgent"
+lipo -create $menus -output "$AGENT/Contents/MacOS/RemindersHelperAgentMenu"
 cp Agent/Info.plist "$AGENT/Contents/Info.plist"
-cp Resources/AppIcon.icns "$AGENT/Contents/Resources/"
+cp Resources/AppIcon.icns Resources/MenuBarIcon.png Resources/MenuBarIcon@2x.png "$AGENT/Contents/Resources/"
+codesign --force --sign - --identifier it.andreaguida.remindershelper.agent.menu "$AGENT/Contents/MacOS/RemindersHelperAgentMenu" >/dev/null
 codesign --force --sign - "$AGENT" >/dev/null
 codesign --force --sign - "$APP" >/dev/null
 echo "Done: $APP"
@@ -62,7 +68,7 @@ echo "Done: $APP"
 if [ "$1" = "--install" ]; then
   osascript -e 'tell application id "it.andreaguida.remindershelper" to quit' >/dev/null 2>&1 || true
   pkill -x RemindersHelper >/dev/null 2>&1 || true
-  pkill -x RemindersHelperAgent >/dev/null 2>&1 || true
+  pkill -f "Reminders Helper Agent.app" >/dev/null 2>&1 || true
   sleep 1
   rm -rf "/Applications/Reminders Helper.app"
   ditto "$APP" "/Applications/Reminders Helper.app"

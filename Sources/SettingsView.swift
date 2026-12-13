@@ -52,11 +52,25 @@ struct SettingsView: View {
                 } header: {
                     Text(L("Generale", "General"))
                 } footer: {
+                    Text(L("Senza icona l'helper in background usa molta meno memoria (circa 20 MB invece di 60), perché non deve caricare l'interfaccia della barra dei menu.",
+                           "Without the icon the background helper uses much less memory (about 20 MB instead of 60), because it doesn't load the menu bar interface."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
                     if !settings.showMenuBarIcon {
                         Text(L("Con l'icona nascosta, per tornare qui apri di nuovo Reminders Helper dalla cartella Applicazioni o da Spotlight. Le scorciatoie continuano a funzionare.",
                                "With the icon hidden, open Reminders Helper again from Applications or Spotlight to get back here. The shortcuts keep working."))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
+                    }
+                }
+
+                Section {
+                    HStack {
+                        Text(L("Disattiva le scorciatoie finché non riapri l'app.", "Turn off the shortcuts until you open the app again."))
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                        Spacer()
+                        Button(L("Esci da Reminders Helper", "Quit Reminders Helper")) { Shared.post(Shared.quitNote) }
+                            .controlSize(.small)
                     }
                 }
 
