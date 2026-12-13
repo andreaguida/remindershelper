@@ -1,9 +1,18 @@
 import AppKit
 import SwiftUI
+import Darwin
+
+/// Returns freed heap pages to the system, so the app stays light while idle.
+@MainActor
+func trimMemory(after delay: Double = 0.5) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        malloc_zone_pressure_relief(nil, 0)
+    }
+}
 
 @main
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static func main() {
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -37,6 +46,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !UserDefaults.standard.bool(forKey: "didLaunchBefore") {
             UserDefaults.standard.set(true, forKey: "didLaunchBefore")
             openSettings()
+        }
+        trimMemory(after: 3)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard (notification.object as? NSWindow) === settingsWindow else { return }
+        // Free the whole SwiftUI view tree of Settings once the window is gone
+        DispatchQueue.main.async { [weak self] in
+            self?.settingsWindow?.contentViewController = nil
+            self?.settingsWindow = nil
+            trimMemory()
         }
     }
 
@@ -138,6 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.styleMask = [.titled, .closable, .fullSizeContentView]
             w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false
+            w.delegate = self
             settingsWindow = w
             updateSettingsTitle()
             w.center()
@@ -278,6 +299,13 @@ final class QuickEntryController {
         model = nil
         if NSApp.isActive, let previousApp, !previousApp.isTerminated {
             previousApp.activate()
+        }
+        // Destroy the panel and its SwiftUI tree: it's rebuilt in a few ms next time
+        DispatchQueue.main.async { [weak self] in
+            guard let self, let panel = self.panel, !panel.isVisible else { return }
+            panel.contentView = nil
+            self.panel = nil
+            trimMemory()
         }
     }
 }
