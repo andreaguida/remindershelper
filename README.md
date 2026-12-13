@@ -20,6 +20,8 @@
 > **Reminders Helper is an independent project. It is not affiliated with, sponsored or endorsed by Apple Inc.**
 > Apple, macOS, Reminders, Safari, Mail and Finder are trademarks of Apple Inc., registered in the U.S. and other countries.
 > The names are used only to describe which apps Reminders Helper works with.
+>
+> Reminders Helper is also not affiliated with, sponsored or endorsed by Cultured Code GmbH & Co. KG. Things is a trademark of Cultured Code. Reminders Helper contains no code, icons or other assets from Things; the idea of a quick-entry window is common to many task managers.
 
 ---
 
@@ -167,6 +169,8 @@ Esci da Reminders Helper dal suo menu e spostala nel Cestino. Le impostazioni so
 
 > **Reminders Helper è un progetto indipendente, non affiliato, sponsorizzato né approvato da Apple Inc.**
 > Apple, macOS, Promemoria, Safari, Mail e Finder sono marchi di Apple Inc., registrati negli Stati Uniti e in altri Paesi. I nomi sono usati solo per indicare con quali app funziona Reminders Helper.
+>
+> Reminders Helper non è nemmeno affiliata, sponsorizzata né approvata da Cultured Code GmbH & Co. KG. Things è un marchio di Cultured Code. Reminders Helper non contiene codice, icone o altre risorse di Things; l'idea di una finestra di inserimento rapido è comune a molti task manager.
 
 ---
 

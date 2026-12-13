@@ -14,4 +14,4 @@ Shortcuts · Scorciatoie: **⌃⌥R** new reminder · nuovo promemoria, **⌃⌥
 
 Requires macOS 14 or later · Serve macOS 14 o successivo.
 
-*Not affiliated with Apple Inc. · Non affiliata ad Apple Inc.*
+*Not affiliated with Apple Inc. or Cultured Code · Non affiliata ad Apple Inc. né a Cultured Code*

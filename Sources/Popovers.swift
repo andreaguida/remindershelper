@@ -83,14 +83,14 @@ struct WhenPopover: View {
                 .padding(.horizontal, 8).padding(.bottom, 6)
             }
 
-            MenuRow(symbol: "star.fill", tint: .yellow, title: L("Oggi", "Today"),
+            MenuRow(symbol: "sun.max.fill", tint: .orange, title: L("Oggi", "Today"),
                     detail: nil, checked: isSame(.today())) { set(.today()) }
-            MenuRow(symbol: "moon.fill", tint: .indigo, title: L("Stasera", "Tonight"), detail: Due.timeString(Due.tonight().date!)) { set(.tonight()) }
-            MenuRow(symbol: "sunrise.fill", tint: .orange, title: L("Domani", "Tomorrow"),
+            MenuRow(symbol: "sunset.fill", tint: .pink, title: L("Stasera", "Tonight"), detail: Due.timeString(Due.tonight().date!)) { set(.tonight()) }
+            MenuRow(symbol: "arrow.forward.circle.fill", tint: .teal, title: L("Domani", "Tomorrow"),
                     detail: label(Due.tomorrow()), checked: isSame(.tomorrow())) { set(.tomorrow()) }
-            MenuRow(symbol: "sofa.fill", tint: .teal, title: L("Questo weekend", "This Weekend"),
+            MenuRow(symbol: "beach.umbrella.fill", tint: .cyan, title: L("Questo weekend", "This Weekend"),
                     detail: label(Due.weekend())) { set(.weekend()) }
-            MenuRow(symbol: "arrow.right.circle.fill", tint: .blue, title: L("Settimana prossima", "Next Week"),
+            MenuRow(symbol: "calendar.badge.clock", tint: .indigo, title: L("Settimana prossima", "Next Week"),
                     detail: label(Due.nextWeek())) { set(.nextWeek()) }
 
             Divider().padding(.vertical, 6)

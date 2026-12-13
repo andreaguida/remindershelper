@@ -85,8 +85,8 @@ struct SettingsView: View {
                             Link(L("Codice sorgente", "Source code"), destination: AppInfo.repoURL)
                         }
                         .font(.system(size: 11))
-                        Text(L("App indipendente, non affiliata né approvata da Apple Inc. Promemoria e macOS sono marchi di Apple Inc.",
-                               "Independent app, not affiliated with or endorsed by Apple Inc. Reminders and macOS are trademarks of Apple Inc."))
+                        Text(L("App indipendente, non affiliata né approvata da Apple Inc. o da Cultured Code GmbH & Co. KG. Promemoria e macOS sono marchi di Apple Inc.; Things è un marchio di Cultured Code.",
+                               "Independent app, not affiliated with or endorsed by Apple Inc. or Cultured Code GmbH & Co. KG. Reminders and macOS are trademarks of Apple Inc.; Things is a trademark of Cultured Code."))
                             .font(.system(size: 10))
                             .foregroundStyle(.tertiary)
                     }

@@ -53,17 +53,17 @@ struct Due: Equatable {
     var symbol: String {
         guard let date else { return "calendar" }
         let cal = Calendar.current
-        if cal.isDateInToday(date) { return isEvening ? "moon.fill" : "star.fill" }
-        if cal.isDateInTomorrow(date) { return "sunrise.fill" }
+        if cal.isDateInToday(date) { return isEvening ? "sunset.fill" : "sun.max.fill" }
+        if cal.isDateInTomorrow(date) { return "arrow.forward.circle.fill" }
         return "calendar"
     }
 
     var tint: Color {
         guard let date else { return .secondary }
         let cal = Calendar.current
-        if cal.isDateInToday(date) { return isEvening ? .indigo : .yellow }
-        if cal.isDateInTomorrow(date) { return .orange }
-        return .red
+        if cal.isDateInToday(date) { return isEvening ? .pink : .orange }
+        if cal.isDateInTomorrow(date) { return .teal }
+        return .blue
     }
 
     // Scelte rapide
