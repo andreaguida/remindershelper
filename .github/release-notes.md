@@ -10,7 +10,7 @@
 
 Alternatively · In alternativa: `xattr -dr com.apple.quarantine "/Applications/Reminders Helper.app"`
 
-Shortcuts · Scorciatoie: **⌃⌥R** new reminder · nuovo promemoria, **⌃⌥⌘R** with Autofill · con Autofill.
+Shortcuts · Scorciatoie: **⌃⌥R** new reminder · nuovo promemoria, **⌃⌥⇧R** with Autofill · con Autofill.
 
 Requires macOS 14 or later · Serve macOS 14 o successivo.
 

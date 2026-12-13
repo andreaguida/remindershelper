@@ -80,6 +80,8 @@ final class AppSettings: ObservableObject {
             case .it: d.set(["it"], forKey: "AppleLanguages")
             case .en: d.set(["en"], forKey: "AppleLanguages")
             }
+            Shared.sync()
+            Shared.post(Shared.settingsNote)
             onChange?()
         }
     }
@@ -94,6 +96,8 @@ final class AppSettings: ObservableObject {
     @Published var showMenuBarIcon: Bool {
         didSet {
             d.set(showMenuBarIcon, forKey: "showMenuBarIcon")
+            Shared.sync()
+            Shared.post(Shared.settingsNote)
             onChange?()
         }
     }

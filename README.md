@@ -33,7 +33,7 @@ With **Autofill**, the panel is already filled in with what you're looking at: t
 
 ### Features
 
-- Global shortcuts, both customizable: **⌃⌥R** opens an empty panel, **⌃⌥⌘R** opens it with Autofill
+- Global shortcuts, both customizable: **⌃⌥R** opens an empty panel, **⌃⌥⇧R** opens it with Autofill
 - Autofill from Safari, Chrome, Arc, Brave, Edge, Vivaldi, Opera, Mail, Finder, TextEdit, Preview, Pages, Numbers, Keynote, BBEdit, Xcode and Microsoft Office
 - Dates in plain words, in English or Italian: *tomorrow at 9*, *friday 6pm*, *in 3 days*, *next week*, *dec 24*
 - Quick choices for Today, Tonight, Tomorrow, This Weekend and Next Week, plus a calendar with time
@@ -64,6 +64,10 @@ xattr -dr com.apple.quarantine "/Applications/Reminders Helper.app"
 
 The first time you use Autofill with an app, macOS asks whether Reminders Helper may control it: click **Allow**.
 
+### Light on memory
+
+Like the helpers of the best task managers, Reminders Helper is split in two. **Reminders Helper Agent** is a tiny background process (about 14 MB) that owns the shortcuts and the menu bar icon; it starts at login. The app with the panel and Settings opens only when you press a shortcut and quits by itself 20 seconds after you close it, so it takes no memory while you're not using it.
+
 ### Hidden menu bar icon
 
 If you hide the icon in Settings, open Reminders Helper again from Applications or Spotlight to get back to Settings. The shortcuts keep working.
@@ -93,7 +97,7 @@ bash build.sh --install  # also copies it to Applications and opens it
 
 ### Uninstall
 
-Quit Reminders Helper from its menu and move it to the Trash. Settings are in `~/Library/Preferences/it.andreaguida.remindershelper.plist`.
+Quit Reminders Helper from its menu bar icon and move it to the Trash. Settings are in `~/Library/Preferences/it.andreaguida.remindershelper.plist`.
 
 ---
 
@@ -105,7 +109,7 @@ Con l'**Autofill** il pannello è già compilato con quello che stai guardando: 
 
 ### Funzioni
 
-- Scorciatoie globali personalizzabili: **⌃⌥R** apre il pannello vuoto, **⌃⌥⌘R** lo apre con l'Autofill
+- Scorciatoie globali personalizzabili: **⌃⌥R** apre il pannello vuoto, **⌃⌥⇧R** lo apre con l'Autofill
 - Autofill da Safari, Chrome, Arc, Brave, Edge, Vivaldi, Opera, Mail, Finder, TextEdit, Anteprima, Pages, Numbers, Keynote, BBEdit, Xcode e Microsoft Office
 - Date scritte a parole, in italiano o in inglese: *domani alle 9*, *venerdì alle 18*, *tra 3 giorni*, *settimana prossima*, *24 dicembre*
 - Scelte rapide Oggi, Stasera, Domani, Questo weekend e Settimana prossima, più un calendario con l'orario
@@ -136,6 +140,10 @@ xattr -dr com.apple.quarantine "/Applications/Reminders Helper.app"
 
 La prima volta che usi l'Autofill con un'app, macOS chiede se Reminders Helper può controllarla: fai clic su **Consenti**.
 
+### Leggera sulla memoria
+
+Come gli helper dei migliori task manager, Reminders Helper è divisa in due. **Reminders Helper Agent** è un processo minuscolo in background (circa 14 MB) che gestisce le scorciatoie e l'icona nella barra dei menu e parte all'avvio del Mac. L'app con il pannello e le Impostazioni si apre solo quando premi una scorciatoia e si chiude da sola 20 secondi dopo che l'hai chiusa, così non occupa memoria mentre non la usi.
+
 ### Icona nascosta
 
 Se nascondi l'icona dalle Impostazioni, per tornarci apri di nuovo Reminders Helper da Applicazioni o da Spotlight. Le scorciatoie continuano a funzionare.
@@ -165,7 +173,7 @@ bash build.sh --install  # la copia anche in Applicazioni e la apre
 
 ### Disinstallarla
 
-Esci da Reminders Helper dal suo menu e spostala nel Cestino. Le impostazioni sono in `~/Library/Preferences/it.andreaguida.remindershelper.plist`.
+Esci da Reminders Helper dall'icona nella barra dei menu e spostala nel Cestino. Le impostazioni sono in `~/Library/Preferences/it.andreaguida.remindershelper.plist`.
 
 > **Reminders Helper è un progetto indipendente, non affiliato, sponsorizzato né approvato da Apple Inc.**
 > Apple, macOS, Promemoria, Safari, Mail e Finder sono marchi di Apple Inc., registrati negli Stati Uniti e in altri Paesi. I nomi sono usati solo per indicare con quali app funziona Reminders Helper.

@@ -5,7 +5,7 @@ struct SettingsView: View {
     @ObservedObject private var shortcuts = Shortcuts.shared
     @ObservedObject private var settings = AppSettings.shared
     @EnvironmentObject var store: ReminderStore
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var launchAtLogin = Agent.loginItem.status == .enabled
 
     var body: some View {
         VStack(spacing: 0) {
@@ -41,20 +41,20 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     Toggle(L("Mostra l'icona nella barra dei menu", "Show icon in the menu bar"), isOn: $settings.showMenuBarIcon)
-                    Toggle(L("Apri all'avvio del Mac", "Open at login"), isOn: $launchAtLogin)
+                    Toggle(L("Attiva le scorciatoie all'avvio del Mac", "Enable shortcuts at login"), isOn: $launchAtLogin)
                         .onChange(of: launchAtLogin) { _, on in
                             do {
-                                if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                                if on { try Agent.loginItem.register() } else { try Agent.loginItem.unregister() }
                             } catch {
-                                launchAtLogin = SMAppService.mainApp.status == .enabled
+                                launchAtLogin = Agent.loginItem.status == .enabled
                             }
                         }
                 } header: {
                     Text(L("Generale", "General"))
                 } footer: {
                     if !settings.showMenuBarIcon {
-                        Text(L("Con l'icona nascosta, per tornare qui apri di nuovo Reminders Helper dalla cartella Applicazioni o da Spotlight.",
-                               "With the icon hidden, open Reminders Helper again from Applications or Spotlight to get back here."))
+                        Text(L("Con l'icona nascosta, per tornare qui apri di nuovo Reminders Helper dalla cartella Applicazioni o da Spotlight. Le scorciatoie continuano a funzionare.",
+                               "With the icon hidden, open Reminders Helper again from Applications or Spotlight to get back here. The shortcuts keep working."))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                     }

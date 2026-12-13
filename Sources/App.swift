@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Darwin
+import ServiceManagement
 
 /// Returns freed heap pages to the system, so the app stays light while idle.
 @MainActor
@@ -10,6 +11,31 @@ func trimMemory(after delay: Double = 0.5) {
     }
 }
 
+/// Controls the always-running Agent (shortcuts and menu bar icon).
+enum Agent {
+    static var url: URL {
+        Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LoginItems/Reminders Helper Agent.app")
+    }
+    static var loginItem: SMAppService { SMAppService.loginItem(identifier: Shared.agentID) }
+
+    static var isRunning: Bool {
+        NSRunningApplication.runningApplications(withBundleIdentifier: Shared.agentID).contains { !$0.isTerminated }
+    }
+
+    static func ensureRunning(then done: (() -> Void)? = nil) {
+        guard !isRunning else { done?(); return }
+        let cfg = NSWorkspace.OpenConfiguration()
+        cfg.activates = false
+        cfg.addsToRecentItems = false
+        NSWorkspace.shared.openApplication(at: url, configuration: cfg) { _, error in
+            if let error { NSLog("Reminders Helper: could not start the agent: \(error)") }
+            DispatchQueue.main.async { done?() }
+        }
+    }
+}
+
+/// The app with the interface. The Agent opens it with "--panel" or "--settings" when needed,
+/// and it quits by itself shortly after its windows close, so it uses no memory while idle.
 @main
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
@@ -21,137 +47,88 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         app.run()
     }
 
-    private var statusItem: NSStatusItem?
     let store = ReminderStore()
-    private lazy var quickEntry = QuickEntryController(store: store)
+    private lazy var quickEntry = QuickEntryController(store: store) { [weak self] in self?.scheduleQuit() }
     private var settingsWindow: NSWindow?
+    private var quitTimer: Timer?
+
+    /// How long the app stays open after the last window closes (a second shortcut press is then instant).
+    private let idleSeconds: TimeInterval = 20
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppSettings.shared.applyTheme()
+        let args = CommandLine.arguments
 
-        if let i = CommandLine.arguments.firstIndex(of: "--screenshots"), i + 1 < CommandLine.arguments.count {
-            Screenshots.run(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]), store: store)
+        if let i = args.firstIndex(of: "--screenshots"), i + 1 < args.count {
+            Screenshots.run(to: URL(fileURLWithPath: args[i + 1]), store: store)
             return
         }
 
-        AppSettings.shared.onChange = { [weak self] in
-            self?.updateStatusItem()
-            self?.updateSettingsTitle()
-        }
-        Shortcuts.shared.onChange = { [weak self] in self?.registerHotKeys() }
-        updateStatusItem()
-        registerHotKeys()
-        Task { await store.requestAccess() }
+        AppSettings.shared.onChange = { [weak self] in self?.updateSettingsTitle() }
+        let dnc = DistributedNotificationCenter.default()
+        dnc.addObserver(self, selector: #selector(command(_:)), name: Shared.commandNote, object: nil)
+        dnc.addObserver(self, selector: #selector(quitNow), name: Shared.quitNote, object: nil)
 
-        if !UserDefaults.standard.bool(forKey: "didLaunchBefore") {
+        // First launch: start the shortcuts at login too, like any helper
+        if !UserDefaults.standard.bool(forKey: "agentLoginItemSet") {
+            UserDefaults.standard.set(true, forKey: "agentLoginItemSet")
             UserDefaults.standard.set(true, forKey: "didLaunchBefore")
+            try? Agent.loginItem.register()
+        }
+        // Up to 1.0.2 the whole app was the login item: the Agent takes its place
+        if SMAppService.mainApp.status == .enabled { try? SMAppService.mainApp.unregister() }
+        if args.contains("--start-agent") {
+            Agent.ensureRunning { NSApp.terminate(nil) }
+            return
+        }
+        Agent.ensureRunning()
+        handle(args)
+        if !args.contains("--panel") && !args.contains("--settings") {
+            // Opened from Finder, Spotlight or Launchpad
             openSettings()
         }
-        trimMemory(after: 3)
     }
 
-    func windowWillClose(_ notification: Notification) {
-        guard (notification.object as? NSWindow) === settingsWindow else { return }
-        // Free the whole SwiftUI view tree of Settings once the window is gone
-        DispatchQueue.main.async { [weak self] in
-            self?.settingsWindow?.contentViewController = nil
-            self?.settingsWindow = nil
-            trimMemory()
-        }
-    }
-
-    /// Riaprendo l'app (Finder, Spotlight, Launchpad) si aprono le Impostazioni:
-    /// è l'unico modo di raggiungerle quando l'icona nella barra dei menu è nascosta.
+    /// Opening the app again from Finder or Spotlight shows Settings
+    /// (the only way to reach them when the menu bar icon is hidden).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         openSettings()
         return false
     }
 
-    // MARK: Barra dei menu
-
-    private func updateStatusItem() {
-        guard AppSettings.shared.showMenuBarIcon else {
-            if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
-            statusItem = nil
-            return
-        }
-        if statusItem == nil {
-            let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            let img = NSImage(systemSymbolName: "checklist", accessibilityDescription: AppInfo.name)
-            img?.isTemplate = true
-            item.button?.image = img
-            statusItem = item
-        }
-        rebuildMenu()
+    @objc private func command(_ note: Notification) {
+        let args = (note.object as? String)?.split(separator: " ").map(String.init) ?? []
+        handle(args)
     }
 
-    private func rebuildMenu() {
-        guard let statusItem else { return }
-        let menu = NSMenu()
-        let s = Shortcuts.shared
-
-        let newItem = NSMenuItem(title: L("Nuovo promemoria", "New Reminder"), action: #selector(newEmpty), keyEquivalent: "")
-        apply(s.quickEntry, to: newItem)
-        newItem.image = NSImage(systemSymbolName: "plus.circle", accessibilityDescription: nil)
-        menu.addItem(newItem)
-
-        let autoItem = NSMenuItem(title: L("Nuovo con Autofill", "New with Autofill"), action: #selector(newAutofill), keyEquivalent: "")
-        apply(s.autofill, to: autoItem)
-        autoItem.image = NSImage(systemSymbolName: "wand.and.sparkles", accessibilityDescription: nil)
-        menu.addItem(autoItem)
-
-        menu.addItem(.separator())
-        menu.addItem(NSMenuItem(title: L("Apri Promemoria", "Open Reminders"), action: #selector(openRemindersApp), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: L("Impostazioni…", "Settings…"), action: #selector(openSettings), keyEquivalent: ","))
-        menu.addItem(.separator())
-        let quit = NSMenuItem(title: L("Esci da Reminders Helper", "Quit Reminders Helper"),
-                              action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        quit.target = NSApp
-        menu.addItem(quit)
-
-        for item in menu.items where item.target == nil && item.action != nil {
-            item.target = self
-        }
-        statusItem.menu = menu
-    }
-
-    private func apply(_ shortcut: KeyShortcut?, to item: NSMenuItem) {
-        guard let shortcut, let eq = shortcut.menuKeyEquivalent else { return }
-        item.keyEquivalent = eq
-        item.keyEquivalentModifierMask = shortcut.modifierFlags
-    }
-
-    private func registerHotKeys() {
-        let hk = HotKeys.shared
-        hk.unregisterAll()
-        let s = Shortcuts.shared
-        var conflicts = Set<Int>()
-        if !s.isRecording {
-            if let q = s.quickEntry,
-               !hk.register(q, id: 1, handler: { [weak self] in self?.quickEntry.show(autofill: false) }) {
-                conflicts.insert(1)
+    private func handle(_ args: [String]) {
+        if args.contains("--settings") { openSettings() }
+        if args.contains("--panel") {
+            quitTimer?.invalidate()
+            var app: NSRunningApplication?
+            if let i = args.firstIndex(of: "--autofill"), i + 1 < args.count, let pid = pid_t(args[i + 1]) {
+                app = NSRunningApplication(processIdentifier: pid)
             }
-            if let a = s.autofill,
-               !hk.register(a, id: 2, handler: { [weak self] in self?.quickEntry.show(autofill: true) }) {
-                conflicts.insert(2)
+            quickEntry.show(autofillFrom: app)
+        }
+    }
+
+    @objc private func quitNow() { NSApp.terminate(nil) }
+
+    private func scheduleQuit() {
+        quitTimer?.invalidate()
+        quitTimer = Timer.scheduledTimer(withTimeInterval: idleSeconds, repeats: false) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.settingsWindow == nil, !self.quickEntry.isVisible else { return }
+                NSApp.terminate(nil)
             }
         }
-        if s.conflicts != conflicts { s.conflicts = conflicts }
-        rebuildMenu()
     }
 
-    // MARK: Azioni
-
-    @objc private func newEmpty() { quickEntry.show(autofill: false) }
-    @objc private func newAutofill() { quickEntry.show(autofill: true) }
-
-    @objc private func openRemindersApp() {
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.reminders") {
-            NSWorkspace.shared.openApplication(at: url, configuration: .init())
-        }
-    }
+    // MARK: Settings
 
     @objc func openSettings() {
+        quitTimer?.invalidate()
         if settingsWindow == nil {
             let host = NSHostingController(rootView: Localized { SettingsView() }.environmentObject(store))
             let w = NSWindow(contentViewController: host)
@@ -165,6 +142,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         NSApp.activate()
         settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard (notification.object as? NSWindow) === settingsWindow else { return }
+        DispatchQueue.main.async { [weak self] in
+            self?.settingsWindow?.contentViewController = nil
+            self?.settingsWindow = nil
+            self?.scheduleQuit()
+        }
     }
 
     private func updateSettingsTitle() {
@@ -204,10 +190,17 @@ final class QuickEntryController {
     private var keyMonitor: Any?
     private var topY: CGFloat = 0
 
-    init(store: ReminderStore) { self.store = store }
+    private let onClosed: () -> Void
 
-    func show(autofill: Bool) {
-        let front = NSWorkspace.shared.frontmostApplication
+    init(store: ReminderStore, onClosed: @escaping () -> Void) {
+        self.store = store
+        self.onClosed = onClosed
+    }
+
+    var isVisible: Bool { panel?.isVisible ?? false }
+
+    func show(autofillFrom autofillApp: NSRunningApplication?) {
+        let front = autofillApp ?? NSWorkspace.shared.frontmostApplication
         if front?.bundleIdentifier != Bundle.main.bundleIdentifier {
             previousApp = front
         }
@@ -247,7 +240,7 @@ final class QuickEntryController {
             Task { await store.requestAccess() }
         }
 
-        if autofill, let app = previousApp {
+        if let app = autofillApp {
             model.autofillLoading = true
             Autofill.capture(app: app) { [weak model] ctx in
                 model?.apply(ctx)
@@ -306,6 +299,7 @@ final class QuickEntryController {
             panel.contentView = nil
             self.panel = nil
             trimMemory()
+            self.onClosed()
         }
     }
 }
