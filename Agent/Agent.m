@@ -129,8 +129,9 @@ static OSStatus HotKeyHandler(EventHandlerCallRef next, EventRef event, void *da
 }
 
 - (void)updateStatusItemQuick:(NSDictionary *)quick autofill:(NSDictionary *)aut {
+    // Hidden by default: the light agent uses a third of the memory
     id show = [self.defaults objectForKey:@"showMenuBarIcon"];
-    if (show && ![show boolValue]) {
+    if (!show || ![show boolValue]) {
         // Icon hidden: replace this process with the light agent (no AppKit, much less memory)
         NSString *light = [[NSBundle mainBundle].executablePath.stringByDeletingLastPathComponent
                            stringByAppendingPathComponent:@"RemindersHelperAgent"];

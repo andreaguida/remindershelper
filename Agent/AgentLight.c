@@ -62,7 +62,7 @@ static void switchToMenuAgent(void) {
 
 static void reload(void) {
     CFPreferencesAppSynchronize(APP_ID);
-    if (boolPref(CFSTR("showMenuBarIcon"), 1)) { switchToMenuAgent(); return; }
+    if (boolPref(CFSTR("showMenuBarIcon"), 0)) { switchToMenuAgent(); return; }
     for (int i = 0; i < 2; i++) if (gRefs[i]) { UnregisterEventHotKey(gRefs[i]); gRefs[i] = NULL; }
     if (gPaused) return;
     CFStringRef keys[2] = { CFSTR("quickEntryShortcut"), CFSTR("autofillShortcut") };

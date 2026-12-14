@@ -41,7 +41,7 @@ With **Autofill**, the panel is already filled in with what you're looking at: t
 - Keyboard-first: ↩ adds, ⌘S when, ⌘T today, ⌘L list, esc closes
 - English and Italian, following your macOS language, with a manual choice in Settings
 - Light and dark mode, automatic or fixed
-- Option to hide the menu bar icon
+- Menu bar icon optional (hidden by default, to save memory)
 - No account, no tracking, no network connections
 
 ### Install with Homebrew
@@ -76,7 +76,7 @@ The first time you use Autofill with an app, macOS asks whether Reminders Helper
 
 Like the helpers of other task managers, Reminders Helper is split in two. **Reminders Helper Agent** is a small background process that owns the shortcuts and the menu bar icon and starts at login. The app with the panel and Settings opens only when you press a shortcut and quits by itself 20 seconds after you close it, so it takes no memory while you're not using it.
 
-The menu bar icon needs AppKit, which costs about 60 MB of real memory in any app, even an empty one. If you hide the icon, the agent switches to a light version written in C without AppKit: about 20 MB of real memory and 7 MB of its own.
+The menu bar icon needs AppKit, which costs about 60 MB of real memory in any app, even an empty one. That's why the icon is hidden by default: the agent runs as a light version written in C without AppKit, about 20 MB of real memory and 7 MB of its own. Turn the icon on in Settings if you want it; the agent switches in place.
 
 ### Hidden menu bar icon
 
@@ -127,7 +127,7 @@ Con l'**Autofill** il pannello è già compilato con quello che stai guardando: 
 - Tutto da tastiera: ↩ aggiunge, ⌘S data, ⌘T oggi, ⌘L lista, esc chiude
 - In italiano e in inglese, secondo la lingua di macOS, con scelta manuale nelle Impostazioni
 - Modalità chiara e scura, automatica o fissa
-- Opzione per nascondere l'icona nella barra dei menu
+- Icona nella barra dei menu facoltativa (nascosta di default, per risparmiare memoria)
 - Nessun account, nessun tracciamento, nessuna connessione di rete
 
 ### Installarla con Homebrew
@@ -162,7 +162,7 @@ La prima volta che usi l'Autofill con un'app, macOS chiede se Reminders Helper p
 
 Come gli helper di altri task manager, Reminders Helper è divisa in due. **Reminders Helper Agent** è un piccolo processo in background che gestisce le scorciatoie e l'icona nella barra dei menu e parte all'avvio del Mac. L'app con il pannello e le Impostazioni si apre solo quando premi una scorciatoia e si chiude da sola 20 secondi dopo che l'hai chiusa, così non occupa memoria mentre non la usi.
 
-L'icona nella barra dei menu richiede AppKit, che in qualsiasi app costa circa 60 MB di memoria reale, anche in una vuota. Se nascondi l'icona, l'helper passa a una versione leggera scritta in C senza AppKit: circa 20 MB di memoria reale e 7 MB propri.
+L'icona nella barra dei menu richiede AppKit, che in qualsiasi app costa circa 60 MB di memoria reale, anche in una vuota. Per questo l'icona è nascosta di default: l'helper gira in una versione leggera scritta in C senza AppKit, circa 20 MB di memoria reale e 7 MB propri. Se la vuoi, attivala nelle Impostazioni: l'helper cambia versione al volo.
 
 ### Icona nascosta
 

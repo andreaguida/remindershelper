@@ -55,8 +55,10 @@ struct SettingsView: View {
                     Toggle(isOn: $settings.showMenuBarIcon) {
                         Text(L("Mostra l'icona nella barra dei menu", "Show icon in the menu bar"))
                         Text(settings.showMenuBarIcon
-                             ? L("Senza icona l'helper usa circa 20 MB invece di 60.", "Without the icon the helper uses about 20 MB instead of 60.")
-                             : L("Per tornare qui, riapri l'app da Applicazioni o Spotlight.", "To get back here, open the app again from Applications or Spotlight."))
+                             ? L("Con l'icona l'helper occupa circa 60 MB di RAM; senza, appena 20 MB.",
+                                 "With the icon the helper uses about 60 MB of RAM; without it, just 20 MB.")
+                             : L("Senza icona l'helper occupa appena 20 MB di RAM (60 con l'icona). Per tornare qui, riapri l'app da Applicazioni o Spotlight.",
+                                 "Without the icon the helper uses just 20 MB of RAM (60 with it). To get back here, open the app again from Applications or Spotlight."))
                     }
                     HStack {
                         Text(L("Promemoria", "Reminders"))

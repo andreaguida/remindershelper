@@ -111,7 +111,7 @@ final class AppSettings: ObservableObject {
     private init() {
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .system
         theme = AppTheme(rawValue: d.string(forKey: "theme") ?? "") ?? .system
-        showMenuBarIcon = d.object(forKey: "showMenuBarIcon") as? Bool ?? true
+        showMenuBarIcon = d.object(forKey: "showMenuBarIcon") as? Bool ?? false
         parseDatesInTitle = d.object(forKey: "parseDatesInTitle") as? Bool ?? true
         L10n.italian = language.resolvesToItalian
     }
