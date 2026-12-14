@@ -40,7 +40,7 @@ struct SettingsView: View {
                         ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    Toggle(L("Riconosci date e orari nel titolo", "Recognize dates and times in the title"),
+                    Toggle(L("Riconosci date e orari digitati in linguaggio naturale", "Recognize dates and times typed in natural language"),
                            isOn: $settings.parseDatesInTitle)
                         .help(L("\"Dentista mercoledì prossimo alle 10\": la data viene impostata e tolta dal titolo.",
                                 "\"Dentist next Wednesday at 10am\": the date is set and removed from the title."))
@@ -55,10 +55,10 @@ struct SettingsView: View {
                     Toggle(isOn: $settings.showMenuBarIcon) {
                         Text(L("Mostra l'icona nella barra dei menu", "Show icon in the menu bar"))
                         Text(settings.showMenuBarIcon
-                             ? L("Con l'icona l'helper occupa circa 60 MB di RAM; senza, appena 20 MB.",
-                                 "With the icon the helper uses about 60 MB of RAM; without it, just 20 MB.")
-                             : L("Senza icona l'helper occupa appena 20 MB di RAM (60 con l'icona). Per tornare qui, riapri l'app da Applicazioni o Spotlight.",
-                                 "Without the icon the helper uses just 20 MB of RAM (60 with it). To get back here, open the app again from Applications or Spotlight."))
+                             ? L("Senza icona l'helper ha un consumo di memoria minimo.",
+                                 "Without the icon the helper uses minimal memory.")
+                             : L("Senza icona l'helper ha un consumo di memoria minimo. Per tornare qui, riapri l'app da Applicazioni o Spotlight.",
+                                 "Without the icon the helper uses minimal memory. To get back here, open the app again from Applications or Spotlight."))
                     }
                     HStack {
                         Text(L("Promemoria", "Reminders"))
