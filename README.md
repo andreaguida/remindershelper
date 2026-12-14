@@ -44,6 +44,14 @@ With **Autofill**, the panel is already filled in with what you're looking at: t
 - Option to hide the menu bar icon
 - No account, no tracking, no network connections
 
+### Install with Homebrew
+
+```bash
+brew install --cask andreaguida/tap/reminders-helper
+```
+
+Then open Reminders Helper once from Applications to turn on the shortcuts. Homebrew removes the quarantine flag, so the app opens without the Gatekeeper warning, and `brew upgrade` keeps it up to date. To replace a copy you installed from the DMG, add `--force`.
+
 ### Download and install
 
 1. Download the DMG from the [Releases](../../releases/latest) page.
@@ -121,6 +129,14 @@ Con l'**Autofill** il pannello è già compilato con quello che stai guardando: 
 - Modalità chiara e scura, automatica o fissa
 - Opzione per nascondere l'icona nella barra dei menu
 - Nessun account, nessun tracciamento, nessuna connessione di rete
+
+### Installarla con Homebrew
+
+```bash
+brew install --cask andreaguida/tap/reminders-helper
+```
+
+Poi apri Reminders Helper una volta da Applicazioni per attivare le scorciatoie. Homebrew toglie l'attributo di quarantena, quindi l'app si apre senza l'avviso di Gatekeeper, e `brew upgrade` la tiene aggiornata. Per sostituire una copia installata dal DMG, aggiungi `--force`.
 
 ### Scaricarla e installarla
 

@@ -3,6 +3,9 @@
 
 ### Install · Installazione
 
+With Homebrew · Con Homebrew: `brew install --cask andreaguida/tap/reminders-helper`
+
+
 1. Download the DMG below, open it and drag **Reminders Helper** to **Applications**.
    Scarica il DMG qui sotto, aprilo e trascina **Reminders Helper** in **Applicazioni**.
 2. The app isn't signed by Apple. On first launch, open **System Settings → Privacy & Security** and click **Open Anyway**.
