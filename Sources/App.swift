@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppSettings.shared.applyTheme()
+        NSApp.mainMenu = Self.editMenu()
         let args = CommandLine.arguments
 
         if let i = args.firstIndex(of: "--screenshots"), i + 1 < args.count {
@@ -120,6 +121,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func quitNow() { NSApp.terminate(nil) }
+
+    /// The app has no visible menu bar, but ⌘A, ⌘C, ⌘V, ⌘X and ⌘Z only work through an Edit menu.
+    static func editMenu() -> NSMenu {
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(NSMenuItem(title: L("Chiudi finestra", "Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+        let editItem = NSMenuItem()
+        let edit = NSMenu(title: L("Modifica", "Edit"))
+        edit.addItem(NSMenuItem(title: L("Annulla", "Undo"), action: Selector(("undo:")), keyEquivalent: "z"))
+        let redo = NSMenuItem(title: L("Ripeti", "Redo"), action: Selector(("redo:")), keyEquivalent: "z")
+        redo.keyEquivalentModifierMask = [.command, .shift]
+        edit.addItem(redo)
+        edit.addItem(.separator())
+        edit.addItem(NSMenuItem(title: L("Taglia", "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x"))
+        edit.addItem(NSMenuItem(title: L("Copia", "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c"))
+        edit.addItem(NSMenuItem(title: L("Incolla", "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v"))
+        edit.addItem(NSMenuItem(title: L("Seleziona tutto", "Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
+        editItem.submenu = edit
+        main.addItem(editItem)
+        return main
+    }
 
     private func scheduleQuit() {
         quitTimer?.invalidate()
@@ -186,6 +211,28 @@ final class QuickEntryPanel: NSPanel {
     }
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { true }
+
+    /// Standard editing keys, handled here too because the app is usually not active
+    /// (the panel takes the keyboard without activating it), so the Edit menu may not see them.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        var action: Selector?
+        if mods == .command {
+            switch key {
+            case "a": action = #selector(NSText.selectAll(_:))
+            case "c": action = #selector(NSText.copy(_:))
+            case "v": action = #selector(NSText.paste(_:))
+            case "x": action = #selector(NSText.cut(_:))
+            case "z": action = Selector(("undo:"))
+            default: break
+            }
+        } else if mods == [.command, .shift], key == "z" {
+            action = Selector(("redo:"))
+        }
+        if let action, NSApp.sendAction(action, to: nil, from: self) { return true }
+        return super.performKeyEquivalent(with: event)
+    }
 }
 
 @MainActor
