@@ -173,7 +173,7 @@ struct WhenPopover: View {
             let h = cal.component(.hour, from: time), m = cal.component(.minute, from: time)
             date = cal.date(bySettingHour: h, minute: m, second: 0, of: date) ?? date
         }
-        due = Due(date: date, hasTime: withTime)
+        due = Due(date: date, hasTime: withTime, recurrence: due.recurrence)
     }
 }
 

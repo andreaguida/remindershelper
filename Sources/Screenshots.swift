@@ -48,9 +48,8 @@ enum Screenshots {
     private static func demoModel() -> EntryModel {
         let m = EntryModel()
         let it = L10n.italian
-        m.title = it ? "Leggere: Tecnica del pomodoro" : "Read: Pomodoro Technique"
+        m.title = it ? "Leggere la tecnica del pomodoro domani alle 9" : "Read about the Pomodoro Technique tomorrow at 9am"
         m.notes = it ? "Spunti per l'articolo di venerdì" : "Ideas for Friday's article"
-        m.due = demoDue
         m.priority = 5
         m.demoList = (it ? "Letture" : "Reading", .systemOrange)
         let icon = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)?

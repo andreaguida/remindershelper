@@ -62,6 +62,15 @@ struct QuickEntryView: View {
                 .padding(.trailing, 20)
                 .padding(.top, 8)
 
+            // Date recognised in the title
+            if let match = model.detected {
+                DetectedDateChip(phrase: match.phrase, due: Due(match.result)) {
+                    withAnimation(.snappy) { model.ignoreDetectedDate() }
+                }
+                .padding(.leading, 51).padding(.trailing, 20).padding(.top, 8)
+                .transition(.opacity)
+            }
+
             // Autofill
             if model.autofillLoading {
                 HStack(spacing: 8) {
@@ -97,6 +106,7 @@ struct QuickEntryView: View {
         .background(GeometryReader { g in Color.clear.preference(key: HeightKey.self, value: g.size.height) })
         .onPreferenceChange(HeightKey.self) { onHeight($0) }
         .animation(.snappy(duration: 0.2), value: model.link)
+        .animation(.snappy(duration: 0.15), value: model.detected?.phrase)
         .animation(.snappy(duration: 0.2), value: model.autofillLoading)
         .onAppear { if !Screenshots.active { DispatchQueue.main.async { focus = .title } } }
         .onExitCommand(perform: onCancel)
@@ -272,5 +282,44 @@ struct PillStyle: ButtonStyle {
                 .contentShape(Rectangle())
                 .onHover { hover = $0 }
         }
+    }
+}
+
+
+// MARK: - Date recognised in the title
+
+struct DetectedDateChip: View {
+    let phrase: String
+    let due: Due
+    var onIgnore: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: due.symbol)
+                .foregroundStyle(due.tint)
+                .font(.system(size: 11))
+            Text("“\(phrase)”")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(.tertiary)
+            Text(due.longLabel)
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Button(action: onIgnore) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.tertiary)
+            }
+            .buttonStyle(.plain)
+            .opacity(hover ? 1 : 0.6)
+            .help(L("Non è una data: lascia il testo nel titolo", "Not a date: keep the text in the title"))
+        }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .background(Capsule().fill(Color.accentColor.opacity(0.08)))
+        .onHover { hover = $0 }
     }
 }

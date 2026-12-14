@@ -26,6 +26,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test natural language dates
+        run: bash scripts/test.sh
+
       - name: Build
         run: bash build.sh
 

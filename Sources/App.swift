@@ -286,7 +286,7 @@ final class QuickEntryController {
 
     func save() {
         guard let model else { return }
-        let title = model.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let title = model.titleToSave
         guard !title.isEmpty else {
             NSSound.beep()
             return

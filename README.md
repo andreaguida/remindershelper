@@ -35,7 +35,7 @@ With **Autofill**, the panel is already filled in with what you're looking at: t
 
 - Global shortcuts, both customizable: **⌃⌥R** opens an empty panel, **⌃⌥⇧R** opens it with Autofill
 - Autofill from Safari, Chrome, Arc, Brave, Edge, Vivaldi, Opera, Mail, Finder, TextEdit, Preview, Pages, Numbers, Keynote, BBEdit, Xcode and Microsoft Office
-- Dates in plain words, in English or Italian: *tomorrow at 9*, *friday 6pm*, *in 3 days*, *next week*, *dec 24*
+- Natural language in the title, in English or Italian: type *Dentist next Wednesday at 10am* and the reminder is "Dentist", due next Wednesday at 10. It understands *in three Fridays*, *the Thursday before Christmas*, *the first Monday of March*, *the last Friday of the month*, *3 days before Easter*, holidays, and repeats like *every Tuesday and Thursday at 7pm* or *every 2 weeks*. A click on the ✕ keeps the words in the title
 - Quick choices for Today, Tonight, Tomorrow, This Weekend and Next Week, plus a calendar with time
 - List picker with the list colors, priority, notes
 - Keyboard-first: ↩ adds, ⌘S when, ⌘T today, ⌘L list, esc closes
@@ -121,7 +121,7 @@ Con l'**Autofill** il pannello è già compilato con quello che stai guardando: 
 
 - Scorciatoie globali personalizzabili: **⌃⌥R** apre il pannello vuoto, **⌃⌥⇧R** lo apre con l'Autofill
 - Autofill da Safari, Chrome, Arc, Brave, Edge, Vivaldi, Opera, Mail, Finder, TextEdit, Anteprima, Pages, Numbers, Keynote, BBEdit, Xcode e Microsoft Office
-- Date scritte a parole, in italiano o in inglese: *domani alle 9*, *venerdì alle 18*, *tra 3 giorni*, *settimana prossima*, *24 dicembre*
+- Linguaggio naturale nel titolo, in italiano o in inglese: scrivi *Dentista mercoledì prossimo alle 10* e il promemoria diventa "Dentista", con scadenza mercoledì alle 10. Capisce *tra tre venerdì*, *il giovedì prima di Natale*, *il primo lunedì di marzo*, *l'ultimo venerdì del mese*, *3 giorni prima di Pasqua*, le festività e le ripetizioni come *ogni martedì e giovedì alle 19* o *ogni 2 settimane*. Un clic sulla ✕ lascia le parole nel titolo
 - Scelte rapide Oggi, Stasera, Domani, Questo weekend e Settimana prossima, più un calendario con l'orario
 - Scelta della lista con i suoi colori, priorità, note
 - Tutto da tastiera: ↩ aggiunge, ⌘S data, ⌘T oggi, ⌘L lista, esc chiude

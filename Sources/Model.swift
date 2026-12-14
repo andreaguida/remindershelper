@@ -6,9 +6,16 @@ import EventKit
 
 @MainActor
 final class EntryModel: ObservableObject {
-    @Published var title = ""
+    @Published var title = "" { didSet { if title != oldValue { detectDate() } } }
     @Published var notes = ""
-    @Published var due = Due()
+    @Published var due = Due() { didSet { if !settingFromTitle { dueFromTitle = false } } }
+    /// Date phrase found in the title ("mercoledì prossimo alle 10")
+    @Published private(set) var detected: DateMatch?
+    private var dueFromTitle = false
+    private var settingFromTitle = false
+    private var ignoredPhrase: String?
+    /// Autofilled titles (web pages, emails) aren't scanned until the user edits them
+    private var autofilledTitle: String?
     @Published var priority = 0          // EventKit: 0 nessuna, 9 bassa, 5 media, 1 alta
     @Published var listID: String?
     @Published var link: AutofillContext?
@@ -21,8 +28,53 @@ final class EntryModel: ObservableObject {
     func apply(_ ctx: AutofillContext?) {
         autofillLoading = false
         guard let ctx else { return }
-        if title.trimmingCharacters(in: .whitespaces).isEmpty { title = ctx.title }
+        if title.trimmingCharacters(in: .whitespaces).isEmpty {
+            autofilledTitle = ctx.title
+            title = ctx.title
+        }
         if ctx.url != nil { link = ctx }
+    }
+
+    // MARK: Dates in the title
+
+    private func setDue(_ d: Due) {
+        settingFromTitle = true
+        due = d
+        settingFromTitle = false
+    }
+
+    private func detectDate() {
+        var match: DateMatch?
+        if AppSettings.shared.parseDatesInTitle, title != autofilledTitle {
+            match = NaturalDate.find(in: title, monthFirst: WhenParser.monthFirst)
+            if let m = match, m.phrase.lowercased() == ignoredPhrase { match = nil }
+        }
+        detected = match
+        if let match {
+            if !due.isSet || dueFromTitle {
+                setDue(Due(match.result))
+                dueFromTitle = true
+            }
+        } else if dueFromTitle {
+            setDue(Due())
+            dueFromTitle = false
+        }
+    }
+
+    /// Keeps the words in the title and drops the date taken from them.
+    func ignoreDetectedDate() {
+        ignoredPhrase = detected?.phrase.lowercased()
+        if dueFromTitle { setDue(Due()); dueFromTitle = false }
+        detected = nil
+    }
+
+    /// The title to save: without the recognised date phrase.
+    var titleToSave: String {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let detected, let m = NaturalDate.find(in: t, monthFirst: WhenParser.monthFirst),
+              m.phrase.lowercased() == detected.phrase.lowercased() else { return t }
+        let cleaned = NaturalDate.remove(m, from: t)
+        return cleaned.isEmpty ? t : cleaned
     }
 }
 
@@ -108,6 +160,23 @@ final class ReminderStore: ObservableObject {
         r.notes = notes.isEmpty ? nil : notes
         r.priority = priority
         r.calendar = cal
+        if due.recurrence != nil && due.date == nil {
+            r.dueDateComponents = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        }
+        if let rule = due.recurrence {
+            let days = rule.weekdays.compactMap { EKWeekday(rawValue: $0) }.map { EKRecurrenceDayOfWeek($0) }
+            let freq: EKRecurrenceFrequency
+            switch rule.frequency {
+            case .daily: freq = .daily
+            case .weekly: freq = .weekly
+            case .monthly: freq = .monthly
+            case .yearly: freq = .yearly
+            }
+            r.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: freq, interval: max(1, rule.interval),
+                                                 daysOfTheWeek: days.isEmpty ? nil : days, daysOfTheMonth: nil,
+                                                 monthsOfTheYear: nil, weeksOfTheYear: nil, daysOfTheYear: nil,
+                                                 setPositions: nil, end: nil))
+        }
         if let date = due.date {
             let c = Calendar.current
             if due.hasTime {

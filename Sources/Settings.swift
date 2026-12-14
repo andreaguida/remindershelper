@@ -102,12 +102,17 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    @Published var parseDatesInTitle: Bool {
+        didSet { d.set(parseDatesInTitle, forKey: "parseDatesInTitle") }
+    }
+
     var onChange: (() -> Void)?
 
     private init() {
         language = AppLanguage(rawValue: d.string(forKey: "language") ?? "") ?? .system
         theme = AppTheme(rawValue: d.string(forKey: "theme") ?? "") ?? .system
         showMenuBarIcon = d.object(forKey: "showMenuBarIcon") as? Bool ?? true
+        parseDatesInTitle = d.object(forKey: "parseDatesInTitle") as? Bool ?? true
         L10n.italian = language.resolvesToItalian
     }
 

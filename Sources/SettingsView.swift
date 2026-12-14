@@ -33,6 +33,17 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Toggle(L("Riconosci date e orari nel titolo", "Recognize dates and times in the title"), isOn: $settings.parseDatesInTitle)
+                } header: {
+                    Text(L("Linguaggio naturale", "Natural language"))
+                } footer: {
+                    Text(L("Scrivi \"Dentista mercoledì prossimo alle 10\", \"Regali il giovedì prima di Natale\" o \"Palestra ogni martedì e giovedì alle 19\": la data viene impostata e tolta dal titolo. In italiano e in inglese.",
+                           "Type \"Dentist next Wednesday at 10am\", \"Gifts the Thursday before Christmas\" or \"Gym every Tuesday and Thursday at 7pm\": the date is set and removed from the title. In English and Italian."))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+
+                Section {
                     Picker(L("Lingua", "Language"), selection: $settings.language) {
                         ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
                     }
