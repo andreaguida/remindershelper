@@ -137,9 +137,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         quitTimer?.invalidate()
         if settingsWindow == nil {
             let host = NSHostingController(rootView: Localized { SettingsView() }.environmentObject(store))
+            host.sizingOptions = [.preferredContentSize]
             let w = NSWindow(contentViewController: host)
-            w.styleMask = [.titled, .closable, .fullSizeContentView]
-            w.titlebarAppearsTransparent = true
+            w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             w.delegate = self
             settingsWindow = w
