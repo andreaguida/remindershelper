@@ -2,23 +2,118 @@ import SwiftUI
 import ServiceManagement
 
 struct SettingsView: View {
-    enum Tab: Hashable { case general, shortcuts, about }
-    @State private var tab: Tab = .general
+    @ObservedObject private var shortcuts = Shortcuts.shared
+    @ObservedObject private var settings = AppSettings.shared
+    @EnvironmentObject var store: ReminderStore
+    @State private var launchAtLogin = Agent.loginItem.status == .enabled
 
     var body: some View {
-        TabView(selection: $tab) {
-            GeneralTab()
-                .tabItem { Label(L("Generale", "General"), systemImage: "gearshape") }
-                .tag(Tab.general)
-            ShortcutsTab()
-                .tabItem { Label(L("Scorciatoie", "Shortcuts"), systemImage: "keyboard") }
-                .tag(Tab.shortcuts)
-            AboutTab()
-                .tabItem { Label(L("Info", "About"), systemImage: "info.circle") }
-                .tag(Tab.about)
+        VStack(spacing: 0) {
+            header
+            Form {
+                Section {
+                    HStack(spacing: 10) {
+                        Text(L("Nuovo", "New"))
+                        ShortcutRecorder(shortcut: $shortcuts.quickEntry, conflict: shortcuts.conflicts.contains(1))
+                        Spacer(minLength: 8)
+                        Text("Autofill")
+                        ShortcutRecorder(shortcut: $shortcuts.autofill, conflict: shortcuts.conflicts.contains(2))
+                    }
+                } header: {
+                    HStack {
+                        Text(L("Scorciatoie globali", "Global Shortcuts"))
+                        Spacer()
+                        Button(L("Ripristina", "Restore")) { shortcuts.resetToDefaults() }
+                            .buttonStyle(.link)
+                            .font(.system(size: 11))
+                    }
+                } footer: {
+                    Footnote(L("Nel pannello: ↩ aggiungi · ⌘S data · ⌘T oggi · ⌘L lista · esc chiudi",
+                               "In the panel: ↩ add · ⌘S date · ⌘T today · ⌘L list · esc close"))
+                }
+
+                Section {
+                    Picker(L("Lingua", "Language"), selection: $settings.language) {
+                        ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker(L("Aspetto", "Appearance"), selection: $settings.theme) {
+                        ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Toggle(L("Riconosci date e orari nel titolo", "Recognize dates and times in the title"),
+                           isOn: $settings.parseDatesInTitle)
+                        .help(L("\"Dentista mercoledì prossimo alle 10\": la data viene impostata e tolta dal titolo.",
+                                "\"Dentist next Wednesday at 10am\": the date is set and removed from the title."))
+                    Toggle(L("Attiva le scorciatoie all'avvio del Mac", "Enable shortcuts at login"), isOn: $launchAtLogin)
+                        .onChange(of: launchAtLogin) { _, on in
+                            do {
+                                if on { try Agent.loginItem.register() } else { try Agent.loginItem.unregister() }
+                            } catch {
+                                launchAtLogin = Agent.loginItem.status == .enabled
+                            }
+                        }
+                    Toggle(isOn: $settings.showMenuBarIcon) {
+                        Text(L("Mostra l'icona nella barra dei menu", "Show icon in the menu bar"))
+                        Text(settings.showMenuBarIcon
+                             ? L("Senza icona l'helper usa circa 20 MB invece di 60.", "Without the icon the helper uses about 20 MB instead of 60.")
+                             : L("Per tornare qui, riapri l'app da Applicazioni o Spotlight.", "To get back here, open the app again from Applications or Spotlight."))
+                    }
+                    HStack {
+                        Text(L("Promemoria", "Reminders"))
+                        Spacer()
+                        if store.hasAccess || Screenshots.active {
+                            Label(L("Accesso consentito", "Access allowed"), systemImage: "checkmark.circle.fill")
+                                .foregroundStyle(.green)
+                        } else if store.status == .notDetermined {
+                            Button(L("Consenti accesso…", "Allow access…")) { Task { await store.requestAccess() } }
+                        } else {
+                            Button(L("Apri Impostazioni di Sistema", "Open System Settings")) { openPrivacySettings() }
+                        }
+                        Divider().frame(height: 16).padding(.horizontal, 4)
+                        Button(L("Esci", "Quit")) { Shared.post(Shared.quitNote) }
+                            .help(L("Esci da Reminders Helper e disattiva le scorciatoie finché non riapri l'app.",
+                                    "Quit Reminders Helper and turn off the shortcuts until you open the app again."))
+                    }
+                } header: {
+                    Text(L("Generale", "General"))
+                } footer: {
+                    Text(L("App indipendente, non affiliata né approvata da Apple Inc. o da Cultured Code GmbH & Co. KG. Promemoria e macOS sono marchi di Apple Inc.; Things è un marchio di Cultured Code.",
+                           "Independent app, not affiliated with or endorsed by Apple Inc. or Cultured Code GmbH & Co. KG. Reminders and macOS are trademarks of Apple Inc.; Things is a trademark of Cultured Code."))
+                        .font(.system(size: 10))
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .formStyle(.grouped)
+            .scrollDisabled(true)
         }
-        .frame(width: 500)
+        .frame(width: 520)
         .fixedSize(horizontal: false, vertical: true)
+        .onAppear { store.reload() }
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 48, height: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(AppInfo.name).font(.system(size: 15, weight: .semibold))
+                    Text(AppInfo.version).font(.system(size: 11)).foregroundStyle(.tertiary)
+                }
+                HStack(spacing: 4) {
+                    Text(L("Realizzata con Claude da", "Made with Claude by"))
+                    Link("Andrea Guida", destination: AppInfo.authorURL)
+                    Text("·")
+                    Link(L("Codice sorgente", "Source code"), destination: AppInfo.repoURL)
+                }
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
     }
 }
 
@@ -27,140 +122,6 @@ private struct Footnote: View {
     init(_ text: String) { self.text = text }
     var body: some View {
         Text(text).font(.system(size: 11)).foregroundStyle(.secondary)
-    }
-}
-
-// MARK: - Generale
-
-private struct GeneralTab: View {
-    @ObservedObject private var settings = AppSettings.shared
-    @EnvironmentObject var store: ReminderStore
-    @State private var launchAtLogin = Agent.loginItem.status == .enabled
-
-    var body: some View {
-        Form {
-            Section {
-                Picker(L("Lingua", "Language"), selection: $settings.language) {
-                    ForEach(AppLanguage.allCases) { Text($0.title).tag($0) }
-                }
-                Picker(L("Aspetto", "Appearance"), selection: $settings.theme) {
-                    ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                Toggle(L("Riconosci date e orari nel titolo", "Recognize dates and times in the title"),
-                       isOn: $settings.parseDatesInTitle)
-                    .help(L("\"Dentista mercoledì prossimo alle 10\": la data viene impostata e tolta dal titolo.",
-                            "\"Dentist next Wednesday at 10am\": the date is set and removed from the title."))
-            }
-
-            Section {
-                Toggle(L("Attiva le scorciatoie all'avvio del Mac", "Enable shortcuts at login"), isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { _, on in
-                        do {
-                            if on { try Agent.loginItem.register() } else { try Agent.loginItem.unregister() }
-                        } catch {
-                            launchAtLogin = Agent.loginItem.status == .enabled
-                        }
-                    }
-                Toggle(L("Mostra l'icona nella barra dei menu", "Show icon in the menu bar"), isOn: $settings.showMenuBarIcon)
-            } footer: {
-                Footnote(settings.showMenuBarIcon
-                    ? L("Senza icona l'helper usa circa 20 MB di memoria invece di 60.",
-                        "Without the icon the helper uses about 20 MB of memory instead of 60.")
-                    : L("Per tornare qui, riapri Reminders Helper da Applicazioni o Spotlight.",
-                        "To get back here, open Reminders Helper again from Applications or Spotlight."))
-            }
-
-            Section {
-                LabeledContent(L("Accesso a Promemoria", "Access to Reminders")) {
-                    if store.hasAccess || Screenshots.active {
-                        Label(L("Consentito", "Allowed"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                    } else if store.status == .notDetermined {
-                        Button(L("Consenti…", "Allow…")) { Task { await store.requestAccess() } }
-                    } else {
-                        Button(L("Apri Impostazioni di Sistema", "Open System Settings")) { openPrivacySettings() }
-                    }
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
-        .fixedSize(horizontal: false, vertical: true)
-        .onAppear { store.reload() }
-    }
-}
-
-// MARK: - Scorciatoie
-
-private struct ShortcutsTab: View {
-    @ObservedObject private var shortcuts = Shortcuts.shared
-
-    var body: some View {
-        Form {
-            Section {
-                LabeledContent(L("Nuovo promemoria", "New Reminder")) {
-                    ShortcutRecorder(shortcut: $shortcuts.quickEntry, conflict: shortcuts.conflicts.contains(1))
-                }
-                LabeledContent(L("Nuovo con Autofill", "New with Autofill")) {
-                    ShortcutRecorder(shortcut: $shortcuts.autofill, conflict: shortcuts.conflicts.contains(2))
-                }
-            } footer: {
-                HStack(alignment: .top) {
-                    Footnote(L("Autofill compila il promemoria con la pagina del browser, l'email selezionata in Mail, il file nel Finder o il documento aperto.",
-                               "Autofill fills in the reminder with the browser page, the email selected in Mail, the file in Finder or the open document."))
-                    Spacer()
-                    Button(L("Ripristina", "Restore")) { shortcuts.resetToDefaults() }
-                        .controlSize(.small)
-                }
-            }
-            Section {
-                LabeledContent(L("Nel pannello", "In the panel")) {
-                    Text(L("↩ aggiungi · ⌘S data · ⌘T oggi · ⌘L lista · esc chiudi",
-                           "↩ add · ⌘S date · ⌘T today · ⌘L list · esc close"))
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .scrollDisabled(true)
-        .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-// MARK: - Info
-
-private struct AboutTab: View {
-    var body: some View {
-        VStack(spacing: 14) {
-            Image(nsImage: NSApp.applicationIconImage)
-                .resizable()
-                .frame(width: 72, height: 72)
-            VStack(spacing: 3) {
-                Text(AppInfo.name).font(.system(size: 17, weight: .semibold))
-                Text(L("Versione ", "Version ") + AppInfo.version)
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
-            }
-            HStack(spacing: 4) {
-                Text(L("Realizzata con Claude da", "Made with Claude by"))
-                Link("Andrea Guida", destination: AppInfo.authorURL)
-                Text("·")
-                Link(L("Codice sorgente", "Source code"), destination: AppInfo.repoURL)
-            }
-            .font(.system(size: 12))
-            Text(L("App indipendente, non affiliata né approvata da Apple Inc. o da Cultured Code GmbH & Co. KG. Promemoria e macOS sono marchi di Apple Inc.; Things è un marchio di Cultured Code.",
-                   "Independent app, not affiliated with or endorsed by Apple Inc. or Cultured Code GmbH & Co. KG. Reminders and macOS are trademarks of Apple Inc.; Things is a trademark of Cultured Code."))
-                .font(.system(size: 10))
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 30)
-            Button(L("Esci da Reminders Helper", "Quit Reminders Helper")) { Shared.post(Shared.quitNote) }
-                .help(L("Disattiva le scorciatoie finché non riapri l'app.", "Turns off the shortcuts until you open the app again."))
-                .padding(.top, 4)
-        }
-        .padding(.vertical, 24)
-        .frame(maxWidth: .infinity)
     }
 }
 
@@ -182,7 +143,7 @@ struct ShortcutRecorder: View {
             } label: {
                 Text(recording ? L("Premi i tasti…", "Press keys…") : (shortcut?.display ?? L("Registra", "Record")))
                     .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .frame(minWidth: 110)
+                    .frame(minWidth: 84)
                     .foregroundStyle(recording ? Color.accentColor : .primary)
             }
             if shortcut != nil && !recording {
