@@ -105,6 +105,9 @@ final class ReminderStore: ObservableObject {
     @Published private(set) var status: EKAuthorizationStatus = EKEventStore.authorizationStatus(for: .reminder)
 
     private static let lastListKey = "lastListID"
+    private static let lastListDateKey = "lastListDate"
+    /// Dopo quanto l'ultima lista usata smette di essere proposta.
+    static let lastListLifetime: TimeInterval = 15 * 60
 
     init() {
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: ek, queue: .main) { [weak self] _ in
@@ -140,8 +143,16 @@ final class ReminderStore: ObservableObject {
     var defaultList: EKCalendar? { hasAccess ? ek.defaultCalendarForNewReminders() : nil }
 
     func preferredListID() -> String? {
-        if let last = UserDefaults.standard.string(forKey: Self.lastListKey), list(id: last) != nil {
-            return last
+        let choice = AppSettings.shared.defaultListChoice
+        let d = UserDefaults.standard
+        if choice == AppSettings.lastUsedList {
+            if let last = d.string(forKey: Self.lastListKey), list(id: last) != nil,
+               let when = d.object(forKey: Self.lastListDateKey) as? Date,
+               Date().timeIntervalSince(when) < Self.lastListLifetime {
+                return last
+            }
+        } else if !choice.isEmpty, list(id: choice) != nil {
+            return choice
         }
         return defaultList?.calendarIdentifier
     }
@@ -190,6 +201,7 @@ final class ReminderStore: ObservableObject {
         }
         try ek.save(r, commit: true)
         UserDefaults.standard.set(cal.calendarIdentifier, forKey: Self.lastListKey)
+        UserDefaults.standard.set(Date(), forKey: Self.lastListDateKey)
 
         // Il link va nel campo URL del promemoria. Se non riesce, finisce nelle note.
         if let url, !RHSetReminderURL(r.calendarItemIdentifier, url) {

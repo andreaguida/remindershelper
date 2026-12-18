@@ -40,6 +40,24 @@ struct SettingsView: View {
                         ForEach(AppTheme.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.segmented)
+                    Picker(L("Lista predefinita", "Default list"), selection: $settings.defaultListChoice) {
+                        Text(L("Come in Promemoria", "Same as Reminders")
+                             + (store.defaultList.map { " (\($0.title))" } ?? "")).tag("")
+                        Text(L("Ultima usata (per 15 minuti)", "Last used (for 15 minutes)")).tag(AppSettings.lastUsedList)
+                        if !store.lists.isEmpty {
+                            Divider()
+                            ForEach(store.lists, id: \.calendarIdentifier) { cal in
+                                Text(cal.title).tag(cal.calendarIdentifier)
+                            }
+                        }
+                        if !settings.defaultListChoice.isEmpty,
+                           settings.defaultListChoice != AppSettings.lastUsedList,
+                           store.list(id: settings.defaultListChoice) == nil {
+                            Text(L("Lista non disponibile", "List not available")).tag(settings.defaultListChoice)
+                        }
+                    }
+                    .help(L("La lista proposta quando apri il pannello. \"Ultima usata\" torna alla predefinita di Promemoria dopo 15 minuti.",
+                            "The list suggested when you open the panel. \"Last used\" goes back to the Reminders default after 15 minutes."))
                     Toggle(L("Riconosci date e orari digitati in linguaggio naturale", "Recognize dates and times typed in natural language"),
                            isOn: $settings.parseDatesInTitle)
                         .help(L("\"Dentista mercoledì prossimo alle 10\": la data viene impostata e tolta dal titolo.",

@@ -106,6 +106,13 @@ final class AppSettings: ObservableObject {
         didSet { d.set(parseDatesInTitle, forKey: "parseDatesInTitle") }
     }
 
+    /// Lista proposta nel pannello: "" = la predefinita di Promemoria,
+    /// `AppSettings.lastUsedList` = l'ultima usata (per 15 minuti), altrimenti l'id di una lista.
+    static let lastUsedList = "@last"
+    @Published var defaultListChoice: String {
+        didSet { d.set(defaultListChoice, forKey: "defaultListChoice") }
+    }
+
     var onChange: (() -> Void)?
 
     private init() {
@@ -113,6 +120,7 @@ final class AppSettings: ObservableObject {
         theme = AppTheme(rawValue: d.string(forKey: "theme") ?? "") ?? .system
         showMenuBarIcon = d.object(forKey: "showMenuBarIcon") as? Bool ?? false
         parseDatesInTitle = d.object(forKey: "parseDatesInTitle") as? Bool ?? true
+        defaultListChoice = d.string(forKey: "defaultListChoice") ?? ""
         L10n.italian = language.resolvesToItalian
     }
 
